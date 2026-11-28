@@ -2,6 +2,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const input = document.getElementById("messageInput");
     const button = document.getElementById("sendButton");
     const chat = document.getElementById("chatMessages");
+    const currentModel = document.getElementById("currentModel");
+    const savedModel = localStorage.getItem("aiModel");
+    if (currentModel) {
+        currentModel.textContent = "Model: " + (savedModel || "None");
+    }
 
     if (!input || !button || !chat) return;
 

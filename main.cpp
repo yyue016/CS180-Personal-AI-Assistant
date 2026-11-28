@@ -129,8 +129,7 @@ int main() {
         std::cout << "Model> " << std::flush;
         double elapsed = 0.0;
         bool success = runOllama({L"run", utf8ToWide(modelName), widePrompt}, &elapsed);
-        std::cout << "\n[Response elapsed time: " << std::fixed << std::setprecision(3)
-                  << elapsed << " seconds]";
+        std::cout << "\n[Response elapsed time: " << std::fixed << std::setprecision(3)  << elapsed << " seconds]";
         if (!success) std::cout << " [Ollama request failed]";
         std::cout << '\n';
     }
