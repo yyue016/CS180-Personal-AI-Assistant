@@ -1,7 +1,6 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <shellapi.h>
-
 #include "DesktopWindow.h"
 
 bool openDesktopAppWindow(const std::wstring& url) {
@@ -33,6 +32,5 @@ bool openDesktopAppWindow(const std::wstring& url) {
         }
     }
 
-    return reinterpret_cast<INT_PTR>(
-               ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) > 32;
+    return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) > 32;
 }
