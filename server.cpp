@@ -1,13 +1,16 @@
 #include "include/httplib.h"
 #include "include/json.hpp"
 #include "ModelRecommendation.h"
-#include <iostream>
 #include "Modeldownload.h"
+#include "DesktopWindow.h"
+#include <chrono>
+#include <iostream>
+#include <thread>
 
 using namespace std;
 using json = nlohmann::json;
- 
-int main(){
+
+int main() {
     httplib::Server server;
 
     server.Get("/api/health",[](const httplib::Request& req, httplib::Response& res) {
@@ -71,6 +74,26 @@ int main(){
         cerr << "Frontend folder not found.\n";
         return 1;
     }
+
+    // Connect window from DesktopWindow 
+    thread([] {
+        for (int i = 0; i < 50; ++i) {
+            httplib::Client client("127.0.0.1", 8080);
+            client.set_connection_timeout(0, 200000);
+            if (auto res = client.Get("/api/health"); res && res->status == 200) {
+                break;
+            }
+            this_thread::sleep_for(chrono::milliseconds(100));
+        }
+
+        if (openDesktopAppWindow(L"http://127.0.0.1:8080/")) {
+            cout << "Desktop UI window launched.\n";
+        } else {
+            cerr << "Failed to open desktop UI window. "
+                    "Open http://127.0.0.1:8080/ manually.\n";
+        }
+    }).detach();
+
     cout << "Server running at http://127.0.0.1:8080\n";
     if (!server.listen("127.0.0.1", 8080)) {
         cerr << "Failed to start server.\n";
