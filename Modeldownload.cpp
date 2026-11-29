@@ -46,8 +46,7 @@ namespace {
         if (!refreshPathInternal()) {
             return false;
         }
-        return commandrunning(
-            "where.exe ollama > NUL 2>&1", false);
+        return commandrunning("where.exe ollama > NUL 2>&1", false);
     }
 }
 
@@ -66,7 +65,7 @@ bool installOllama() {
     if (checkInstalledInternal()) {
         return true;
     }
-    cout << "[Ollama] Starting installation..." << endl;
+    cout << "Start installing Ollama." << endl;
     string installCommand =
         "powershell -NoProfile -Command "
         "\"$ErrorActionPreference='Stop'; "
@@ -80,7 +79,7 @@ bool installOllama() {
     if (!checkInstalledInternal()) {
         return false;
     }
-    cout << "[Ollama] Installed successfully." << endl;
+    cout << "Ollama installed successfully." << endl;
     return true;
 }
 
@@ -100,7 +99,7 @@ bool startOllama() {
     if (!checkInstalledInternal()) {
         return false;
     }
-    cout << "[Ollama] Starting service..." << endl;
+    cout << "Starting Ollama service." << endl;
     if (!commandrunning("start \"\" ollama serve")) {
         return false;
     }
