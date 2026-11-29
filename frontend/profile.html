@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html data-bs-theme="light" lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
+    <title>personal AI</title>
+    <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+
+<body class="d-flex vh-100 flex-column">
+    <div class="container-fluid">
+        <div class="row d-flex justify-content-between align-items-center flex-nowrap py-3">
+            <div class="col-auto">
+                <h2>Personal AI Assistant</h2>
+                <p class="small text-secondary mb-3">Set up your profile to personalize your AI assistant.</p>
+            </div>
+        </div>
+    </div>
+    <div class="container-fluid overflow-auto flex-grow-1" style="background: var(--bs-white);">
+        <form class="mb-3" id="settingsForm">
+            <div class="d-flex gap-2"></div><label class="form-label">Display Name</label><input class="form-control" type="text" id="displayName" placeholder="Enter your name"><label class="form-label">Language</label><select class="form-select" id="language">
+                <option value="" selected="">English</option>
+            </select><label class="form-label">Response Tone</label><select class="form-select" id="responseTone">
+                <option value="friendly" selected="">Friendly</option>
+                <option value="professional">Professional</option>
+                <option value="casual">Casual</option>
+            </select><label class="form-label">Answer Length</label><select class="form-select" id="answerLength">
+                <option value="short">Short</option>
+                <option value="medium" selected="">Medium</option>
+                <option value="casual">Casual</option>
+            </select><label class="form-label">Example Preferences</label><textarea class="form-control" id="examplePreferences" placeholder="e.g. Prefer bullet points; keep answers practical"></textarea>
+        </form><button class="btn btn-primary w-100" id="saveProfile" type="button">Save Profile &amp; Get Started</button>
+    </div>
+    <div class="input-group flex-shrink-0"></div>
+    <script src="assets/bootstrap/js/bootstrap.min.js"></script>
+    <script src="assets/js/chat.js"></script>
+    <script src="assets/js/profile.js"></script>
+    <script src="assets/js/settings.js"></script>
+</body>
+
+</html>

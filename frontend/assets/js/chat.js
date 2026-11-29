@@ -1,14 +1,24 @@
+if (window.location.pathname.endsWith("index.html")) {
+    if (!localStorage.getItem("profileCreated")) {
+        window.location.replace("profile.html");
+    }
+}
+
 document.addEventListener("DOMContentLoaded", function () {
     const input = document.getElementById("messageInput");
     const button = document.getElementById("sendButton");
     const chat = document.getElementById("chatMessages");
-    const currentModel = document.getElementById("currentModel");
-    const savedModel = localStorage.getItem("aiModel");
-    if (currentModel) {
-        currentModel.textContent = "Model: " + (savedModel || "None");
-    }
 
     if (!input || !button || !chat) return;
+
+    const currentModel = document.getElementById("currentModel");
+    const model = localStorage.getItem("aiModel");
+
+    if (model) {
+        currentModel.textContent = "Model: " + model;
+    } else {
+        currentModel.textContent = "Model: None";
+    }
 
     function sendMessage() {
         const message = input.value.trim();
