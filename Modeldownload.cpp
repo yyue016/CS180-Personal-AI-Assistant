@@ -1,112 +1,115 @@
-#include<iostream>
-#include<cstdlib>
-#include<string>
-#include <cctype>
+
+#include "Modeldownload.h"
+#include <iostream>
+#include <cstdlib>
+#include <string>
 #include <filesystem>
+#include <thread>
+#include <chrono>
+#include <mutex>
 
 using namespace std;
-bool commandrunning(const string&cmd,bool showError = true){
-    int ret = system(cmd.c_str());
-    if(ret != 0){
-        if (showError) {
-            cerr << "Command failed, return " << ret << endl;
+
+namespace {
+    mutex setupMutex;
+    bool commandrunning(const string& cmd, bool showError = true) {
+        int ret = system(cmd.c_str());
+        if (ret != 0) {
+            if (showError) {
+                cerr << "Command failed, return "
+                     << ret << endl;
+            }
+            return false;
         }
-        return false;
-    }
-    else{
         return true;
+    }
+
+    bool refreshPathInternal() {
+        const char* localAppData = getenv("LOCALAPPDATA");
+        if (!localAppData) {
+            return false;
+        }
+        string ollamaDir =  string(localAppData) + "\\Programs\\Ollama";
+        string ollamaExe = ollamaDir + "\\ollama.exe";
+        if (!filesystem::exists(ollamaExe)) {
+            return false;
+        }
+        const char* oldPath = getenv("PATH");
+        string newPath = ollamaDir + ";" + (oldPath ? oldPath : "");
+        return _putenv_s("PATH", newPath.c_str()) == 0;
+    }
+
+    bool checkInstalledInternal() {
+        if (commandrunning( "where.exe ollama > NUL 2>&1", false)) {
+            return true;
+        }
+        if (!refreshPathInternal()) {
+            return false;
+        }
+        return commandrunning(
+            "where.exe ollama > NUL 2>&1", false);
     }
 }
 
-int main(){
+bool refreshOllamaPath() {
+    lock_guard<mutex> lock(setupMutex);
+    return refreshPathInternal();
+}
 
-    cout << "Checking Ollama installation..." << endl;
+bool isOllamaInstalled() {
+    lock_guard<mutex> lock(setupMutex);
+    return checkInstalledInternal();
+}
 
-    int check = system("where.exe ollama > NUL");
-
-    if (check == 0) {
-        cout << "Ollama is installed!" << endl;
+bool installOllama() {
+    lock_guard<mutex> lock(setupMutex);
+    if (checkInstalledInternal()) {
+        return true;
     }
-    else {
-        cout << "Ollama is not installed!" << endl;
-        string choice;
-        cout << "Do you want to download the Ollama? (Y/N)" << endl;
-        getline(cin , choice);
-        if (choice != "Y" && choice != "y"){
-            cout << "Installation cancelled." << endl;
-            return 0;
+    cout << "[Ollama] Starting installation..." << endl;
+    string installCommand =
+        "powershell -NoProfile -Command "
+        "\"$ErrorActionPreference='Stop'; "
+        "$p=Join-Path $env:TEMP 'ollama-install.ps1'; "
+        "Invoke-WebRequest -UseBasicParsing "
+        "https://ollama.com/install.ps1 -OutFile $p; "
+        "& $p\"";
+    if (!commandrunning(installCommand)) {
+        return false;
+    }
+    if (!checkInstalledInternal()) {
+        return false;
+    }
+    cout << "[Ollama] Installed successfully." << endl;
+    return true;
+}
+
+bool isOllamaRunning() {
+    return commandrunning(
+        "curl.exe -fsS --max-time 3 -o NUL "
+        "http://127.0.0.1:11434/api/tags 2>NUL",
+        false
+    );
+}
+
+bool startOllama() {
+    lock_guard<mutex> lock(setupMutex);
+    if (isOllamaRunning()) {
+        return true;
+    }
+    if (!checkInstalledInternal()) {
+        return false;
+    }
+    cout << "[Ollama] Starting service..." << endl;
+    if (!commandrunning("start \"\" ollama serve")) {
+        return false;
+    }
+    for (int i = 0; i < 30; i++) {
+        if (isOllamaRunning()) {
+            cout << "[Ollama] Service is ready." << endl;
+            return true;
         }
-        else{
-            cout << "Start install ollama..." << endl;
-            string installCommand = "powershell -NoProfile -Command "  "\"irm https://ollama.com/install.ps1 | iex\"";
-            if (!commandrunning(installCommand)){
-                cerr << "Installation failed." << endl;
-                return 1;
-            }
-            cout << "Installed successfully." << endl;      
-        }
-
+        this_thread::sleep_for(chrono::seconds(1));
     }
-
-    
-    cout << "Checking Ollama after installation..." << endl;
-    int checkpath = system("Where.exe ollama");
-
-    if (checkpath == 0) {
-        cout << "Ollama found!" << endl;
-    }
-    else {
-        cout << "Ollama installed, but not found in PATH." << endl;
-    }
-
-
-
-    cout << " Checking Ollama service... " <<endl;
-    if(!commandrunning("curl.exe -fsS --max-time 3 -o NUL " "http://127.0.0.1:11434/api/tags 2>nul")){
-
-        cout << "Starting Ollama..." << endl;
-        if (!commandrunning("start \"\" ollama serve")) {
-            cerr << "Cannot start Ollama!" << endl;
-            return 1;
-        }
-        bool start = false;
-        for (int i = 0; i < 30; i++){
-            if(system("curl.exe -fsS --max-time 2 -o NUL "
-                "http://127.0.0.1:11434/api/tags 2>nul") == 0){
-            start = true;
-            break;
-            }
-            system("timeout /t 1 /nobreak >nul 2>&1");
-        }
-        if(!start){
-            cerr << " Ollama service does not started." << endl;
-            return 1;
-        }
-    }
-
-    string modelName;
-    getline(cin, modelName);
-    if (modelName.empty()){
-        cerr << "Model name cannot be empty, please enter again." << endl;
-        return 1;
-    } 
-
-    //need to check the modelName spell, make sure it is right.
-
-    string command = "ollama pull " + modelName;
-    cout << "Correct modelname, start loading" << endl;
-    if (commandrunning(command) ){
-        cout << "Download correctly!" << endl;
-    }
-
-    else{
-        cerr << "Failed." << endl; 
-    }
-    string runCommand = "ollama run " +modelName;
-    cout << "Starting model now..." << endl;
-    if(!commandrunning(runCommand)){
-        cerr << "Failed to run the model." << endl;
-        return 1;
-    }
-    return 0;
+    return false;
 }
