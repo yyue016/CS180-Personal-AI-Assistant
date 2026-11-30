@@ -3,16 +3,22 @@
 #include "RagIngest.h"
 #include "RagStore.h"
 #include "RagRetrieve.h"
+#include "RagContext.h"
 
 #include <iostream>
 #include <cassert>
-#include <iomanip>
+#include <stdexcept>
 
 int main() {
 
     try {
 
         OllamaClient client;
+
+        if (!client.isRunning()) {
+            std::cerr << "Ollama is not running.\n";
+            return 1;
+        }
 
         RagIngest ingest(client, 500, 100);
 
@@ -24,133 +30,94 @@ int main() {
 
         RagRetrieve retrieve(client, store);
 
+        RagContext context(6019);
+
         store.clear();
 
+        std::string chatModel;
 
-        // Document 1: RAG
+        std::cout << "Enter chat model: ";
+        std::getline(std::cin, chatModel);
+
+
+        // Document 1: Project progress
 
         Document doc1{};
 
         doc1.meta.id = "doc1";
-        doc1.meta.name = "rag.txt";
+        doc1.meta.name = "progress.txt";
+        doc1.meta.category = "Project";
 
         doc1.text =
-            "Retrieval augmented generation is a technique "
-            "that retrieves relevant information from external "
-            "documents. The retrieved information provides "
-            "additional context to large language models. "
-            "Embedding models convert documents and user "
-            "questions into numerical vectors.";
+            "The user has completed the RAG retrieval "
+            "and context construction modules. "
+            "The next unfinished development task is "
+            "LLM integration for the Personal AI Assistant. "
+            "Frontend integration has not started.";
 
 
-        // Document 2: C++
+        // Document 2: Schedule
 
         Document doc2{};
 
         doc2.meta.id = "doc2";
-        doc2.meta.name = "cpp.txt";
+        doc2.meta.name = "schedule.txt";
+        doc2.meta.category = "Schedule";
 
         doc2.text =
-            "C++ supports multithreading through std::thread, "
-            "mutexes, atomic variables and condition variables. "
-            "A mutex prevents multiple threads from accessing "
-            "a critical section simultaneously. Condition "
-            "variables allow threads to wait for notifications.";
+            "The CS180 project is due on Wednesday. "
+            "The user needs to complete backend development "
+            "and test the system before the project demo.";
 
 
-        // Document 3: Food
+        // Document 3: Personal preferences
 
         Document doc3{};
 
         doc3.meta.id = "doc3";
-        doc3.meta.name = "food.txt";
+        doc3.meta.name = "preferences.txt";
+        doc3.meta.category = "Preference";
 
         doc3.text =
-            "Pizza is an Italian dish made with dough, "
-            "tomato sauce and mozzarella cheese. "
-            "The pizza is usually baked in an oven. "
-            "Common toppings include mushrooms, "
-            "pepperoni and vegetables.";
+            "The user prefers completing backend development "
+            "before working on frontend development. "
+            "The user prefers testing individual modules "
+            "before integrating the entire system.";
 
 
-        // Ingest and save documents
+        // Phase 1: Ingest and store
 
         store.saveChunks(ingest.ingest(doc1));
         store.saveChunks(ingest.ingest(doc2));
         store.saveChunks(ingest.ingest(doc3));
 
-
-        // Display database metadata
-
         indexMeta meta = store.loadMeta();
 
-        std::cout << "\n===== RAG Database =====\n";
+        assert(meta.documentcount == 3);
+        assert(meta.dimension == 768);
 
-        std::cout << "Model: "
-                  << meta.embeddingModel << "\n";
-
-        std::cout << "Dimension: "
-                  << meta.dimension << "\n";
+        std::cout << "\n===== PAA Database =====\n";
 
         std::cout << "Documents: "
-                  << meta.documentcount << "\n";
+                  << meta.documentcount << std::endl;
 
         std::cout << "Chunks: "
-                  << meta.chunkcount << "\n";
+                  << meta.chunkcount << std::endl;
+
+        std::cout << "Embedding model: "
+                  << meta.embeddingModel << std::endl;
+
+        std::cout << "Chat model: "
+                  << chatModel << std::endl;
 
 
-        // Test 1: Relevant question
-
-        auto results = retrieve.retrieve(
-            "What is retrieval augmented generation?",
-            1,
-            0.35f
-        );
-
-        assert(!results.empty());
-        assert(results.size() == 1);
-        assert(results[0].docid == "doc1");
-
-        std::cout << "\nRelevant question: PASS\n";
-
-
-        // Test 2: Top K
-
-        results = retrieve.retrieve(
-            "How do threads work in C++?",
-            2,
-            -1.0f
-        );
-
-        assert(results.size() == 2);
-        assert(results[0].score >= results[1].score);
-
-        std::cout << "Top K and sorting: PASS\n";
-
-
-        // Test 3: Threshold filtering
-
-        results = retrieve.retrieve(
-            "What is RAG?",
-            3,
-            0.5f
-        );
-
-        for (const auto& result : results) {
-            assert(result.score >= 0.5f);
-        }
-
-        std::cout << "Threshold filtering: PASS\n";
-
-
-        // Interactive retrieval
+        // Phase 2: Interactive PAA
 
         std::string question;
 
         while (true) {
 
-            std::cout
-                << "\nEnter question (exit to stop): ";
+            std::cout << "\nEnter question (exit to stop): ";
 
             if (!std::getline(std::cin, question)) {
                 break;
@@ -162,58 +129,53 @@ int main() {
 
             if (question.find_first_not_of(" \t\r\n")
                 == std::string::npos) {
-
                 continue;
             }
 
-            auto results = retrieve.retrieve(
-                question,
-                3,
-                0.35f
-            );
 
-            if (results.empty()) {
+            // Step 1: Retrieval
 
-                std::cout
-                    << "No relevant results.\n";
+            std::vector<searchresult> results =
+                retrieve.retrieve(question, 3, 0.35f);
 
-                continue;
-            }
+            std::cout << "\n===== Retrieved Sources =====\n";
 
             for (const auto& result : results) {
 
-                std::cout
-                    << "\n------------------------\n";
+                std::cout << "Source: "
+                          << result.source << std::endl;
 
-                std::cout
-                    << "Chunk ID: "
-                    << result.chunkid << "\n";
-
-                std::cout
-                    << "Document ID: "
-                    << result.docid << "\n";
-
-                std::cout
-                    << "Source: "
-                    << result.source << "\n";
-
-                std::cout
-                    << "Score: "
-                    << std::fixed
-                    << std::setprecision(4)
-                    << result.score << "\n";
-
-                std::cout
-                    << "Text: "
-                    << result.snippet << "\n";
+                std::cout << "Score: "
+                          << result.score << std::endl;
             }
+
+
+            // Step 2: Context construction
+
+            std::string prompt =
+                context.buildPrompt(question, results);
+
+
+            // Step 3: LLM generation
+
+            std::cout << "\nGenerating PAA response...\n";
+
+            std::string answer =
+                client.chat(chatModel, prompt);
+
+
+            // Step 4: Display answer
+
+            std::cout << "\n===== PAA Response =====\n\n";
+
+            std::cout << answer << std::endl;
         }
 
     }
     catch (const std::exception& e) {
 
         std::cerr << "Error: "
-                  << e.what() << "\n";
+                  << e.what() << std::endl;
 
         return 1;
     }

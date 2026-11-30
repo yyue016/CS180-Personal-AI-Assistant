@@ -13,4 +13,5 @@ class OllamaClient{
         bool isRunning();
         std::vector<float> embed(const std::string& text);
         std::string getModel() const;
+        std::string chat(const std::string& chatModel, const std::string& prompt);
 };
