@@ -1,12 +1,13 @@
 
 #include "Modeldownload.h"
-#include <iostream>
-#include <cstdlib>
-#include <string>
-#include <filesystem>
-#include <thread>
+#include <cctype>
 #include <chrono>
+#include <cstdlib>
+#include <filesystem>
+#include <iostream>
 #include <mutex>
+#include <string>
+#include <thread>
 
 using namespace std;
 
@@ -111,4 +112,64 @@ bool startOllama() {
         this_thread::sleep_for(chrono::seconds(1));
     }
     return false;
+}
+
+namespace {
+    bool isSafeModelName(const string& name) {
+        if (name.empty() || name.size() > 64) {
+            return false;
+        }
+        for (unsigned char c : name) {
+            if (!(isalnum(c) || c == ':' || c == '.' || c == '-' || c == '_')) {
+                return false;
+            }
+        }
+        return true;
+    }
+    void setError(string* errorOut, const string& message) {
+        if (errorOut) {
+            *errorOut = message;
+        }
+    }
+}
+
+bool ensureOllamaReady(string* errorOut) {
+    if (!isOllamaInstalled()) {
+        cout << "Ollama Not installed" << endl;
+        if (!installOllama()) {
+            setError(errorOut, "Failed to install Ollama");
+            return false;
+        }
+    }
+
+    if (!isOllamaRunning()) {
+        cout << "Ollama Service not running." << endl;
+        if (!startOllama()) {
+            setError(errorOut, "Failed to start Ollama service");
+            return false;
+        }
+    }
+
+    return true;
+}
+
+bool pullModel(const string& modelName, string* errorOut) {
+    if (!isSafeModelName(modelName)) {
+        setError(errorOut, "Invalid model name");
+        return false;
+    }
+
+    if (!ensureOllamaReady(errorOut)) {
+        return false;
+    }
+
+    cout << "Ollama Pulling model: " << modelName << endl;
+    const string cmd = "ollama pull " + modelName;
+    if (!commandrunning(cmd)) {
+        setError(errorOut, "Model download failed: " + modelName);
+        return false;
+    }
+
+    cout << "Model ready: " << modelName << endl;
+    return true;
 }
