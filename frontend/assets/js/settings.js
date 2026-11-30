@@ -78,16 +78,51 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     if (downloadButton) {
-        downloadButton.addEventListener("click", function () {
+        downloadButton.addEventListener("click", async function () {
             const model = modelSelect.value;
             if (!model) {
                 alert("Select a model first.");
                 return;
             }
-            alert(
-                "Download for \"" + model + "\" is not wired to the backend yet.\n" +
-                "You can run: ollama pull " + model
-            );
+
+            const originalLabel = downloadButton.textContent;
+            downloadButton.disabled = true;
+            modelSelect.disabled = true;
+            saveButton.disabled = true;
+            downloadButton.textContent = "Downloading";
+
+            try {
+                const response = await fetch("/api/ollama/pull", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ model: model })
+                });
+
+                const result = await response.json().catch(function () {
+                    return {};
+                });
+
+                if (!response.ok) {
+                    throw new Error(result.error || "Download failed");
+                }
+
+                localStorage.setItem("aiModel", model);
+                let message = "Model \"" + model + "\" is ready.";
+                if (result.ollamaInstalledDuringRequest) {
+                    message = "Ollama was installed, then " + message;
+                }
+                alert(message);
+            } catch (error) {
+                console.error(error);
+                alert(
+                    "Download failed: " + (error && error.message ? error.message : error) +"\nIf this is the first install, approve any installer prompts and try again."
+                );
+            } finally {
+                downloadButton.textContent = originalLabel;
+                downloadButton.disabled = false;
+                modelSelect.disabled = false;
+                saveButton.disabled = false;
+            }
         });
     }
 
