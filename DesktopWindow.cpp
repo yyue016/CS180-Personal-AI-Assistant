@@ -11,7 +11,8 @@ bool openDesktopAppWindow(const std::wstring& url) {
         L"C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
     };
 
-    const std::wstring args = L"--app=" + url + L" --new-window";
+    // --disable-http-cache
+    const std::wstring args =L"--disable-http-cache --app=" + url + L" --new-window";
 
     for (const wchar_t* browser : browsers) {
         const DWORD attr = GetFileAttributesW(browser);

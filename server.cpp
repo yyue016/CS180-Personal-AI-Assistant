@@ -70,6 +70,12 @@ int main() {
         res.set_content(result.dump(),"application/json");
     });
 
+    server.set_pre_routing_handler([](const httplib::Request&, httplib::Response& res) {
+        res.set_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        res.set_header("Pragma", "no-cache");
+        return httplib::Server::HandlerResponse::Unhandled;
+    });
+
     if (!server.set_mount_point("/", "./frontend")) {
         cerr << "Frontend folder not found.\n";
         return 1;
