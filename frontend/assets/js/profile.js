@@ -18,6 +18,15 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    fields.forEach(function (id) {
+        const element = document.getElementById(id);
+        const savedValue = localStorage.getItem(id);
+
+        if (element && savedValue !== null) {
+            element.value = savedValue;
+        }
+    });
+
     saveButton.addEventListener("click", function () {
         fields.forEach(function (id) {
             const element = document.getElementById(id);
@@ -28,7 +37,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         localStorage.setItem("profileCreated", "true");
-
         window.location.href = "index.html";
     });
 });
