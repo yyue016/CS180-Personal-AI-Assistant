@@ -10,6 +10,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const saveButton = document.getElementById("saveSettings");
     const modelSelect = document.getElementById("aiModel");
+    const downloadButton = document.getElementById("downloadModel");
 
     if (!saveButton || !modelSelect) return;
 
@@ -33,6 +34,8 @@ document.addEventListener("DOMContentLoaded", function () {
     async function loadModels() {
         modelSelect.disabled = true;
         saveButton.disabled = true;
+        if (downloadButton) downloadButton.disabled = true;
+
         try {
             const response = await fetch("/api/models");
             if (!response.ok) {
@@ -46,7 +49,7 @@ document.addEventListener("DOMContentLoaded", function () {
             models.forEach(function (model) {
                 const option = document.createElement("option");
                 option.value = model.name;
-                option.textContent =`${model.name} - ${model.compatibility}`;
+                option.textContent = model.name + " - " + model.compatibility;
                 option.dataset.compatibility = model.compatibility;
                 modelSelect.appendChild(option);
             });
@@ -55,11 +58,13 @@ document.addEventListener("DOMContentLoaded", function () {
             if (modelSelect.selectedIndex === -1) {
                 modelSelect.value = "";
             }
-            modelSelect.disabled = false;
-            saveButton.disabled = false;
         } catch (error) {
             console.error(error);
             alert("Failed to load models from backend.");
+        } finally {
+            modelSelect.disabled = false;
+            saveButton.disabled = false;
+            if (downloadButton) downloadButton.disabled = false;
         }
     }
 
@@ -68,11 +73,58 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!selected) return;
         const compatibility = selected.dataset.compatibility;
         if (compatibility === "Limited" || compatibility === "Not Recommended") {
-            alert(
-                "WARNING: This model may run slowly " + "or fail on your computer."
-            );
+            alert("WARNING: This model may run slowly or fail on your computer.");
         }
     });
+
+    if (downloadButton) {
+        downloadButton.addEventListener("click", async function () {
+            const model = modelSelect.value;
+            if (!model) {
+                alert("Select a model first.");
+                return;
+            }
+
+            const originalLabel = downloadButton.textContent;
+            downloadButton.disabled = true;
+            modelSelect.disabled = true;
+            saveButton.disabled = true;
+            downloadButton.textContent = "Downloading";
+
+            try {
+                const response = await fetch("/api/ollama/pull", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ model: model })
+                });
+
+                const result = await response.json().catch(function () {
+                    return {};
+                });
+
+                if (!response.ok) {
+                    throw new Error(result.error || "Download failed");
+                }
+
+                localStorage.setItem("aiModel", model);
+                let message = "Model \"" + model + "\" is ready.";
+                if (result.ollamaInstalledDuringRequest) {
+                    message = "Ollama was installed, then " + message;
+                }
+                alert(message);
+            } catch (error) {
+                console.error(error);
+                alert(
+                    "Download failed: " + (error && error.message ? error.message : error) +"\nIf this is the first install, approve any installer prompts and try again."
+                );
+            } finally {
+                downloadButton.textContent = originalLabel;
+                downloadButton.disabled = false;
+                modelSelect.disabled = false;
+                saveButton.disabled = false;
+            }
+        });
+    }
 
     saveButton.addEventListener("click", function () {
         fields.forEach(function (id) {
@@ -85,5 +137,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         alert("Settings saved successfully!");
     });
+
     loadModels();
 });

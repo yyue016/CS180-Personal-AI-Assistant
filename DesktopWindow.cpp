@@ -1,7 +1,6 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <shellapi.h>
-
 #include "DesktopWindow.h"
 
 bool openDesktopAppWindow(const std::wstring& url) {
@@ -12,7 +11,8 @@ bool openDesktopAppWindow(const std::wstring& url) {
         L"C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
     };
 
-    const std::wstring args = L"--app=" + url + L" --new-window";
+    // --disable-http-cache
+    const std::wstring args =L"--disable-http-cache --app=" + url + L" --new-window";
 
     for (const wchar_t* browser : browsers) {
         const DWORD attr = GetFileAttributesW(browser);
@@ -33,6 +33,5 @@ bool openDesktopAppWindow(const std::wstring& url) {
         }
     }
 
-    return reinterpret_cast<INT_PTR>(
-               ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) > 32;
+    return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) > 32;
 }
