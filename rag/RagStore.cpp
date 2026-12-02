@@ -25,18 +25,19 @@ RagStore::RagStore(const std::string& path,const std::string& model,std::size_t 
 
     fs::create_directories(indexPath);
 
-    bool hasChunks = fs::exists(chunksPath);
-    bool hasMeta = fs::exists(metaPath);
+    const bool hasChunks = fs::exists(chunksPath) && fs::file_size(chunksPath) > 0;
+    const bool hasMeta = fs::exists(metaPath) && fs::file_size(metaPath) > 0;
 
     if (!hasChunks && !hasMeta) {
+        // Missing or empty files: create a valid empty index.
         writeChunks({});
         saveMeta({});
-    }
-    else if (hasChunks && hasMeta) {
+    } else if (hasChunks && hasMeta) {
         checkCompatibility(model, dimension);
-    }
-    else {
-        throw std::runtime_error("Incomplete index");
+    } else {
+        // One side missing/empty — reset to a consistent empty index.
+        writeChunks({});
+        saveMeta({});
     }
 }
 

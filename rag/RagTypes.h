@@ -42,3 +42,11 @@ struct indexMeta{
     std::size_t documentcount = 0;
     std::size_t chunkcount = 0;
 };
+
+struct UserProfile {
+    std::string displayName;
+    std::string language;
+    std::string responseTone;
+    std::string answerLength;
+    std::string examplePreferences;
+};

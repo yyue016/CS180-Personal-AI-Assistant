@@ -126,16 +126,30 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    saveButton.addEventListener("click", function () {
+    saveButton.addEventListener("click", async function () {
+        const profile = {};
         fields.forEach(function (id) {
             const element = document.getElementById(id);
 
             if (element) {
                 localStorage.setItem(id, element.value);
+                if (id !== "aiModel") {
+                    profile[id] = element.value;
+                }
             }
         });
 
-        alert("Settings saved successfully!");
+        try {
+            await fetch("/api/profile", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(profile)
+            });
+            alert("Settings saved successfully!");
+        } catch (error) {
+            console.error(error);
+            alert("Saved locally, but failed to sync profile to backend.");
+        }
     });
 
     loadModels();
