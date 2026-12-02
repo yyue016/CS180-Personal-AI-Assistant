@@ -29,13 +29,13 @@ RagStore::RagStore(const std::string& path,const std::string& model,std::size_t 
     const bool hasMeta = fs::exists(metaPath) && fs::file_size(metaPath) > 0;
 
     if (!hasChunks && !hasMeta) {
-        // Missing or empty files: create a valid empty index.
+        // Missing or empty files
         writeChunks({});
         saveMeta({});
     } else if (hasChunks && hasMeta) {
         checkCompatibility(model, dimension);
     } else {
-        // One side missing/empty — reset to a consistent empty index.
+        // One side missing/empty
         writeChunks({});
         saveMeta({});
     }
