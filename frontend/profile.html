@@ -19,25 +19,33 @@
         </div>
     </div>
     <div class="container-fluid overflow-auto flex-grow-1" style="background: var(--bs-white);">
-        <form class="mb-3" id="settingsForm">
-            <div class="d-flex gap-2"></div><label class="form-label">Display Name</label><input class="form-control" type="text" id="displayName" placeholder="Enter your name"><label class="form-label">Language</label><select class="form-select" id="language">
-                <option value="English" selected="">English</option>
-            </select><label class="form-label">Response Tone</label><select class="form-select" id="responseTone">
+        <form class="mb-3" id="profileForm">
+            <label class="form-label">Display Name</label>
+            <input class="form-control" type="text" id="displayName" placeholder="Enter your name">
+            <label class="form-label">Language</label>
+            <select class="form-select" id="language">
+                <option value="" selected="">English</option>
+            </select>
+            <label class="form-label">Response Tone</label>
+            <select class="form-select" id="responseTone">
                 <option value="friendly" selected="">Friendly</option>
                 <option value="professional">Professional</option>
                 <option value="casual">Casual</option>
-            </select><label class="form-label">Answer Length</label><select class="form-select" id="answerLength">
+            </select>
+            <label class="form-label">Answer Length</label>
+            <select class="form-select" id="answerLength">
                 <option value="short">Short</option>
                 <option value="medium" selected="">Medium</option>
                 <option value="casual">Casual</option>
-            </select><label class="form-label">Example Preferences</label><textarea class="form-control" id="examplePreferences" placeholder="e.g. Prefer bullet points; keep answers practical"></textarea>
-        </form><button class="btn btn-primary w-100" id="saveProfile" type="button">Save Profile &amp; Get Started</button>
+            </select>
+            <label class="form-label">Example Preferences</label>
+            <textarea class="form-control" id="examplePreferences" placeholder="e.g. Prefer bullet points; keep answers practical"></textarea>
+        </form>
+        <button class="btn btn-primary w-100" id="saveProfile" type="button">Save Profile &amp; Get Started</button>
     </div>
     <div class="input-group flex-shrink-0"></div>
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
-    <script src="assets/js/chat.js"></script>
     <script src="assets/js/profile.js"></script>
-    <script src="assets/js/settings.js"></script>
 </body>
 
 </html>
